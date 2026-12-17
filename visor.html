@@ -1,0 +1,152 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Escape Room · MiniGrid</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101322;color:#faf9ff;font:15px system-ui,Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1070px;margin:auto;padding:21px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:35px;letter-spacing:-1.6px;margin:0}h1 i{font-style:normal;color:#ac97ff}small{font-size:11px;letter-spacing:1.55px;font-weight:700;color:#abaecb;text-transform:uppercase}button,select{background:#272c47;border:1px solid #454c70;color:white;border-radius:9px;padding:10px 14px;cursor:pointer;font:600 14px system-ui}select{appearance:none;line-height:20px}button:hover,select:hover{border-color:#b3a4fc}button:disabled,select:disabled{opacity:.55;cursor:default}#pause{background:#a696ff;color:#151629;border-color:#a696ff;min-width:100px}
+nav{margin:16px 0;justify-content:flex-start}#demo{margin-left:auto;color:#6be8bb}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.box{background:#1b2036;border:1px solid #323853;border-radius:19px;padding:20px;min-width:0}#room{width:100%;display:block;margin:10px auto}
+.tag{color:#82ebc6;font-weight:bold;font-size:13px}#action{font-weight:600;color:#ddd5ff}#note{color:#acb3cf;font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.stats div{padding:12px;background:#282e49;border-radius:13px}.stats b{font-size:25px;display:block;margin-top:3px}
+#tasks{display:flex;gap:8px;margin:14px 0 20px}.task{flex:1;background:#272b46;color:#a6abc8;text-align:center;padding:11px 0;border-radius:10px;font-weight:600}.ok{background:#1b4d48;color:#81fdd1}
+#bar{height:5px;background:#313855;margin:10px 0;border-radius:5px}#fill{height:100%;background:#a995ff;border-radius:5px}#chart{width:100%;display:block}
+p{font-size:14px;color:#b5bbd5;line-height:1.5;margin:12px 0 0}#final{color:#8bf6ce}#testctrl{padding:0 0 14px;display:flex;align-items:center;gap:12px}#testctrl[hidden]{display:none}
+.learning{grid-column:1/-1}.learning h2{font-size:19px;margin:0;color:#e4deff}.learning .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}.learning .stats b{font-size:17px;overflow-wrap:anywhere}.learning .values{grid-template-columns:repeat(3,minmax(0,1fr))}.learning .values b{font-size:24px}.learning .details{margin-top:8px}.learning .formula{background:#121728;border:1px solid #333c59;border-radius:10px;padding:12px;color:#e4deff;overflow-wrap:anywhere}.learning .changed{color:#82ebc6}.learning [hidden]{display:none!important}
+@media(min-width:1150px){main{max-width:1450px}.grid{grid-template-columns:1fr 1fr 1fr;align-items:start}.learning{grid-column:auto}.learning .stats{grid-template-columns:1fr 1fr}.learning .values{grid-template-columns:repeat(3,minmax(0,1fr))}.learning .values div{padding:9px}.learning .values b{font-size:17px}}
+@media(max-width:750px){.learning .stats{grid-template-columns:1fr 1fr}.learning .values{grid-template-columns:repeat(3,minmax(0,1fr))}.learning .values b{font-size:17px}}
+@media(max-width:750px){main{padding:12px}.grid{grid-template-columns:1fr}.box{padding:14px}#demo{margin-left:0}button,select{font-size:13px;padding:8px}nav{gap:7px}.stats b{font-size:21px}}
+</style>
+<main><header><div><small>MiniGrid / DoorKey · 5 × 5</small><h1>Escape <i>Room</i></h1></div>
+<select id="method" aria-label="Método"><option value="Q">Q-learning ▾</option><option value="Double">Double Q-learning ▾</option></select></header>
+<nav><button id="pause">Pausa</button><button id="step">+1 paso</button>
+<select aria-label="Velocidad" id="speed"><option value="1">Normal ▾</option><option value="5">Rápido ▾</option><option value="50">Muy rápido ▾</option><option value="500">Turbo ▾</option><option value="2000">Máxima ▾</option></select>
+<button id="restart">Reiniciar</button><button id="demo">Ver agente entrenado ↗</button></nav>
+<div id="testctrl" hidden><label>Inicio de prueba <select id="start" aria-label="Inicio de prueba"></select></label><button id="repeat">Repetir</button> <small>Política guardada · ε = 0</small></div>
+<div class="grid"><section class="box"><div class="row"><small id="mode">Entrenamiento</small><span id="seed" class="tag"></span></div>
+<canvas id="room" width="600" height="600"></canvas>
+<div class="row"><div id="action">Conectando…</div><div id="note"></div></div></section>
+<section class="box"><div class="row"><small>Objetivo del robot</small><span id="status" class="tag"></span></div>
+<div id="tasks"><span class="task">1. Llave</span><span class="task">2. Puerta</span><span class="task">3. Meta</span></div>
+<div class="row"><small>Episodios completados</small><b id="progress"></b></div><div id="bar"><div id="fill"></div></div>
+<div class="stats"><div><small>Salidas logradas</small><b id="wins"></b></div><div><small>Exploración ε</small><b id="eps"></b></div><div><small>Éxito · últimos 30</small><b id="rate"></b></div><div><small>Último retorno</small><b id="score"></b></div></div>
+<div class="row"><small>Retorno medio · bloques de 30</small><span id="mean" class="tag"></span></div>
+<canvas id="chart" width="500" height="145"></canvas>
+<p id="final"></p><p>El robot azul mira hacia la flecha. Debe recoger la llave, abrir la puerta y alcanzar la baldosa verde en 80 pasos como máximo.</p>
+</section>
+<section class="box learning" aria-label="Aprendizaje en directo">
+<div class="row"><h2>Aprendizaje en directo</h2><span id="decisionMode" class="tag"></span></div>
+<div class="stats">
+<div><small>Estado antes de actuar</small><b id="decisionState">—</b></div>
+<div><small>Acción elegida</small><b id="decisionAction">—</b></div>
+<div><small>Recompensa inmediata</small><b id="decisionReward">—</b></div>
+<div><small>Tabla actualizada</small><b id="decisionTable">—</b></div>
+</div>
+<div id="updatePanel" hidden>
+<div class="stats values"><div><small>Q anterior</small><b id="oldQ">—</b></div><div><small>Q objetivo</small><b id="targetQ">—</b></div><div><small>Q nuevo</small><b id="newQ">—</b></div></div>
+<div id="qFormula" class="formula"></div>
+</div>
+<p id="decisionInfo" class="details">Aquí aparecen los datos de cada acción del agente Python.</p>
+</section>
+</div>
+<p>La velocidad solo cambia cuántos pasos ves. Reiniciar, cambiar de método o recargar comienza un entrenamiento nuevo. La prueba usa un modelo guardado y conserva el entrenamiento en curso.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),ctx=$('room').getContext('2d');
+const acciones=['Girar a la izquierda','Girar a la derecha','Avanzar','Recoger llave','','Abrir puerta'];
+for(let i=0;i<8;i++)$('start').add(new Option((i+1)+' / 8 ▾',i))
+function box(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function ring(x,y,r,c,width){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=c;ctx.lineWidth=width;ctx.stroke()}
+function room(z){
+ ctx.clearRect(0,0,600,600);
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+ let X=x*120,Y=y*120;
+ const wall=x===0||x===4||y===0||y===4||x===2&&y!==z.door;
+ box(X+3,Y+4,114,112,14,wall?'#252942':'#343a5a');
+ if(wall){
+ box(X+3,Y+1,114,102,13,'#545b82');box(X+9,Y+6,102,85,11,'#636d96');
+ box(X+16,Y+14,69,4,2,'#8590b9');box(X+16,Y+66,82,14,5,'#566187')
+ }else if(x===3&&y===3){
+ box(X+6,Y+7,108,105,14,'#146959');box(X+17,Y+18,86,83,10,'#51e7b0');
+ ctx.strokeStyle='#165947';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(X+36,Y+58);ctx.lineTo(X+53,Y+75);ctx.lineTo(X+84,Y+39);ctx.stroke()
+ }else if(x===2){
+ box(X+10,Y+5,100,107,9,z.opened?'#47517a':'#c5822c');
+ box(X+18,Y+13,84,91,5,z.opened?'#242a44':'#f3b548');
+ if(!z.opened){ring(X+60,Y+50,13,'#643f22',7);box(X+38,Y+49,44,33,6,'#643f22');box(X+57,Y+59,6,12,3,'#ffdc82')}
+ else{box(X+20,Y+14,16,89,4,'#efbc55');box(X+31,Y+52,9,10,3,'#ffe294')}
+ }else if(!z.has&&x===1&&y===z.key){
+ ctx.save();ctx.translate(X+60,Y+57);ctx.rotate(-.64);
+ box(-4,-6,51,13,4,'#ffdc60');box(33,2,11,18,3,'#ffdc60');box(16,3,9,11,2,'#ffdc60');ring(-22,0,17,'#ffdc60',12);ctx.restore()
+ }else ring(X+60,Y+59,4,'#555f88',3)
+ }
+ ctx.save();ctx.translate(z.x*120+60,z.y*120+60);ctx.rotate((z.d+1)*Math.PI/2);
+ box(-40,-31,80,74,20,'#2342a4');box(-39,-38,78,72,21,'#65b9ff');box(-29,-25,58,37,12,'#152745');
+ for(let dx of [-16,9])box(dx,-16,8,16,4,'#bdf9ff');
+ box(-14,21,28,5,3,z.has?'#ffe376':'#34689b');
+ ctx.fillStyle='white';ctx.beginPath();ctx.moveTo(0,-57);ctx.lineTo(-13,-42);ctx.lineTo(13,-42);ctx.fill();ctx.restore()
+}
+function curve(r){
+ let c=$('chart').getContext('2d');c.clearRect(0,0,500,145);c.font='14px system-ui';
+ for(let i=0;i<3;i++){c.fillStyle='#414867';c.fillRect(35,12+i*53,446,1);c.fillStyle='#bbc3e4';c.fillText(String(1-i*.5),0,17+i*53)}
+ for(let i=0;i<=4;i++)c.fillText(i*150,30+i*109,139)
+ c.strokeStyle='#78ecc7';c.lineWidth=3;c.beginPath();let y=null;
+ for(let i=30;i<=r.length;i+=30){y=r.slice(i-30,i).reduce((a,b)=>a+b)/30;c.lineTo(35+i*446/600,118-y*106)}
+ c.stroke();$('mean').textContent=y===null?'—':y.toFixed(3);
+ if(y===null)c.fillText('Primer punto tras 30 episodios',120,55)
+}
+let pending='Q',run=true,one=false,demo=false,end=false,last;
+function controls(){
+ $('pause').disabled=$('step').disabled=end;
+ $('pause').textContent=end?'Fin':run?'Pausa':'Continuar';
+ $('testctrl').hidden=!demo;$('demo').textContent=demo?'Volver al entrenamiento':'Ver agente entrenado ↗';
+ $('speed').disabled=demo
+}
+function aprendizaje(z){
+ const t=z.traza,c=t?.cambio;
+ const fmt=n=>n!==0&&Math.abs(n)<0.0001?n.toExponential(2):n.toFixed(5);
+ $('decisionMode').textContent=!t?'Inicio de episodio':z.demo?'Evaluación · ε = 0':t.explora?'Exploración · acción al azar':'Explotación · mayor valor Q';
+ $('decisionState').textContent=t?'('+t.estado[2]+', '+t.estado[3]+') · '+['Este','Sur','Oeste','Norte'][t.estado[4]]:'—';
+ $('decisionAction').textContent=t?acciones[t.accion]:'—';
+ $('decisionReward').textContent=t?fmt(t.recompensa):'—';
+ $('decisionTable').textContent=c?c.tabla:z.demo?'Congelada':'—';
+ $('updatePanel').hidden=!c;
+ if(c){
+  $('oldQ').textContent=fmt(c.anterior);$('targetQ').textContent=fmt(c.objetivo);$('newQ').textContent=fmt(c.posterior);
+  $('newQ').classList.toggle('changed',c.posterior!==c.anterior);
+  $('qFormula').textContent=fmt(c.anterior)+' + '+c.alpha+' × ('+fmt(c.objetivo)+' − '+fmt(c.anterior)+') ≈ '+fmt(c.posterior);
+ }
+ if(!t){$('decisionInfo').textContent='El agente aún no ha ejecutado ninguna acción.';return}
+ const [fase,fila]=t.estado;
+ const estado='Estado Q (fase, fila, x, y, dirección) = ('+t.estado.join(', ')+'). '+['Buscar llave','Abrir puerta','Salir'][fase]+'. ';
+ $('decisionInfo').textContent=estado+(z.demo?'La política de prueba no modifica las tablas.':c?
+   (t.terminal?'Objetivo = recompensa terminal. ':'Objetivo = recompensa + γ × valor futuro. γ = '+c.gamma+'. ')+(c.posterior===c.anterior?'El valor Q no ha cambiado.':'Cambio real de Q = '+fmt(c.posterior-c.anterior)+'.')+' Se muestra la última acción ejecutada; con Normal o +1 paso puedes seguir cada actualización.':'');
+}
+function draw(z){
+ last=z;room(z);end=z.demo?z.done:!!z.final;
+ const r=z.returns,n=r.length;
+ $('mode').textContent=z.demo?'Prueba · modelo guardado':'Entrenamiento · semilla 41';
+ $('seed').textContent='Sala '+z.seed;
+ $('progress').textContent=n+' / '+z.total;$('fill').style.width=n*100/z.total+'%';
+ $('action').textContent=z.action===null?'Inicio':acciones[z.action];
+ $('note').textContent='Paso '+z.t+' / '+z.limit;
+ $('status').textContent=z.reward?'¡Meta!':z.done?'Tiempo agotado':z.opened?'Buscar la meta':z.has?'Abrir la puerta':'Buscar la llave';
+ document.querySelectorAll('.task').forEach((el,i)=>el.classList.toggle('ok',!![z.has,z.opened,z.reward][i]))
+ $('wins').textContent=r.filter(x=>x>0).length;$('eps').textContent=(100*z.eps).toFixed(1)+' %';
+ $('rate').textContent=n?(100*r.slice(-30).filter(x=>x>0).length/Math.min(30,n)).toFixed(1)+' %':'—';
+ $('score').textContent=n?r.at(-1).toFixed(3):'—';
+ $('final').textContent=z.demo?'Prueba sin aprendizaje. Las estadísticas y la curva conservan tu entrenamiento.':z.final?'Prueba final · '+z.final.exitos+'/8 salidas · '+z.final.pasos+' pasos de media. Archivos en '+z.final.carpeta:'';
+ aprendizaje(z);curve(r);controls()
+}
+async function loop(){
+ if(pending||(!end&&(one||run))){
+ const mode=pending||((one||demo)?'1':$('speed').value);pending=null;one=false;
+ try{const response=await fetch('/'+mode,{method:'POST',headers:{'X-Sala':'1'}});if(!response.ok)throw Error();const state=await response.json();if(!pending)draw(state)}
+ catch{run=false;$('action').textContent='Revisa la terminal de Python'}
+ }
+ setTimeout(loop,!run||end?60:demo?470:$('speed').value==='1'?260:$('speed').value==='5'?115:45)
+}
+$('pause').onclick=()=>{run=!run;controls()};
+$('step').onclick=()=>{run=false;one=true;controls()};
+$('restart').onclick=$('method').onchange=()=>{pending=$('method').value;run=true;one=demo=end=false;$('speed').value='1';controls()};
+function preview(){demo=true;run=true;end=one=false;pending='demo'+$('start').value;controls()}
+$('demo').onclick=()=>{if(!demo)preview();else{demo=run=one=end=false;pending='volver';controls()}};
+$('repeat').onclick=$('start').onchange=preview;
+loop()
+</script></html>

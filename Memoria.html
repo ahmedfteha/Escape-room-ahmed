@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Escape Room — Memoria técnica</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#22283d;font:11pt/1.49 "Liberation Sans",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}section{width:210mm;height:296.8mm;padding:17mm 19mm;position:relative;break-after:page}section:last-child{break-after:auto}footer{position:absolute;width:172mm;bottom:12mm;border-top:1px solid #d5d9e3;padding-top:7px;color:#667085;font-size:9pt;display:flex;justify-content:space-between}h1{font-size:30pt;line-height:1.04;margin:7mm 0 4mm;letter-spacing:-.7px}h2{font-size:23pt;line-height:1.15;letter-spacing:-.5px;margin:2mm 0 5mm}h3{font-size:13.5pt;margin:5mm 0 1.8mm;color:#5141a5}p{margin:0 0 3mm}ul,ol{margin:2mm 0 4mm;padding-left:6mm}li{margin:1mm 0}.eyebrow{font-size:9pt;letter-spacing:1.4px;text-transform:uppercase;font-weight:bold;color:#6654be}.subtitle{font-size:17pt;color:#60677d;line-height:1.25}.lead{font-size:13pt;line-height:1.45;color:#414a64}.panel{background:#f1eefb;border-left:3px solid #755ad0;padding:4mm;margin:4mm 0}.note{font-size:9.5pt;color:#535d72}.formula{font-size:13pt;text-align:center;background:#f2f5f8;border-radius:4px;padding:3mm;margin:3mm 0;letter-spacing:.1px}table{width:100%;border-collapse:collapse;font-size:10pt;margin:3mm 0 4mm;line-height:1.35}th,td{text-align:left;padding:2.2mm;border-bottom:1px solid #dce1ea;vertical-align:top}th{background:#eae7f8;color:#352a70}tr:nth-child(even) td{background:#f8f9fc}.tight{font-size:9.1pt}.tight th,.tight td{padding:1.7mm 1.3mm}figure{margin:3mm 0 4mm;text-align:center}figure img{max-width:100%;max-height:86mm;object-fit:contain}figcaption{text-align:left;font-size:9pt;color:#5a6579;line-height:1.4;margin-top:1.5mm}.cover{background:#f5f4fb}.cover figure img{max-height:120mm;border-radius:5px}.cover h1{font-size:46pt;color:#242342;margin-top:11mm}.cover h1 span{color:#6654be}.tagline{margin:8mm 0 4mm;font-size:13pt}.meta{border-top:1px solid #bcb8d6;padding-top:5mm;display:grid;grid-template-columns:1fr 1fr;gap:4mm}.meta p{margin:0}.meta small{display:block;color:#65657d}code{font:9.7pt "Liberation Mono",monospace;background:#eff1f6;padding:1px 3px}pre{white-space:pre-wrap;background:#f2f3f8;padding:3mm;font:10pt/1.55 "Liberation Mono",monospace}.large img{max-height:89mm}section:nth-of-type(6) figure img{max-height:66mm}section:nth-of-type(5) figure img{max-height:69mm}.ref{overflow-wrap:anywhere;font-size:10pt}.ref a{color:#5141a5}
+</style></head><body>
+<section class="cover">
+<div class="eyebrow">Universidad Miguel Hernández · Grado en Ciencia de Datos e Inteligencia Artificial</div>
+<h1>Escape <span>Room</span></h1>
+<p class="subtitle">Aprendizaje por refuerzo para escapar de una habitación cerrada</p>
+<p class="tagline">Q-learning y Double Q-learning en MiniGrid</p>
+<figure><img src="figuras/visor.png" alt="Visor interactivo de la sala y del progreso del agente"><figcaption>Simulación de un agente entrenado. El robot debe recoger una llave, abrir la puerta y alcanzar la meta.</figcaption></figure>
+<div class="meta"><p><small>Autor</small><strong>Ahmed Fteha</strong></p><p><small>Fecha</small>Diciembre de 2026</p><p><small>Asignatura</small>Introducción a la Inteligencia Artificial</p><p><small>Repositorio GitHub</small>Pendiente de añadir la URL del repositorio.</p></div>
+<footer><span>Proyecto individual · Memoria técnica</span><span>Portada</span></footer>
+</section>
+<section>
+<div class="eyebrow">01 · Motivación y objetivo</div>
+<h2>Aprender a escapar</h2>
+<p class="lead">El objetivo es entrenar a un robot para resolver una secuencia de decisiones en una habitación desconocida y conseguir salir con el menor número posible de acciones.</p>
+<p>El entorno seleccionado es <strong>MiniGrid-DoorKey-5x5-v0</strong> [1]. La sala está dividida por una pared con una puerta cerrada. La llave aparece a la izquierda, junto al robot. La meta verde se encuentra al otro lado de la puerta. Las posiciones y la orientación inicial cambian entre episodios.</p>
+<div class="panel"><strong>Pregunta experimental.</strong> ¿Es capaz un agente tabular de aprender a escapar de una configuración de llave y puerta que no ha visto durante el entrenamiento? Se comparan Q-learning y Double Q-learning con dos políticas de referencia.</div>
+<h3>Secuencia de una salida aprendida</h3>
+<p>En la primera configuración de prueba (semilla del entorno 1023), el robot aparece en (1, 1) mirando a la derecha. La llave está en (1, 3), la puerta en (2, 1) y la meta en (3, 3). La política Q de la semilla 41 produce esta trayectoria, verificada con el simulador.</p>
+<table><thead><tr><th>Acciones</th><th>Resultado</th></tr></thead><tbody>
+<tr><td>1–3. Girar a la derecha, avanzar, recoger</td><td>El robot llega a (1, 2) y obtiene la llave que tiene delante.</td></tr>
+<tr><td>4–8. Girar a la izquierda dos veces, avanzar, girar a la derecha, abrir</td><td>Regresa a (1, 1) y abre la puerta.</td></tr>
+<tr><td>9–13. Avanzar dos veces, girar a la derecha, avanzar dos veces</td><td>Cruza al lado derecho y alcanza la meta.</td></tr>
+</tbody></table>
+<p>Escapar requiere 13 pasos en este ejemplo. La recompensa terminal calculada por el entorno resulta 1 − 0,9 · 13/80 = <strong>0,85375</strong>. El robot ha aprendido a escoger las acciones a partir de sus experiencias.</p>
+<h3>Qué se pretende medir</h3>
+<p>Se analiza la recompensa, el éxito de la misión, el progreso intermedio (llave y puerta), los pasos necesarios, el tiempo de entrenamiento, la sensibilidad a α y γ, y la rapidez de aprendizaje. Un visor permite observar los intentos y la evolución de las recompensas.</p>
+<footer><span>Escape Room · Objetivo</span><span>1 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">02 · Formulación del problema</div>
+<h2>Entorno y espacio de decisiones</h2>
+<p>El proceso se modela como un problema episódico de aprendizaje por refuerzo. Se utiliza Gymnasium con MiniGrid 3.0.0. Las transiciones, la recompensa y la reinicialización corresponden a <code>env.step()</code> y <code>env.reset(seed=...)</code> del entorno existente. Se establece un horizonte máximo de 80 pasos.</p>
+<h3>Estados y representación tabular</h3>
+<p>Un estado completo incluye la geometría, posición y orientación del robot, situación de la llave y de la puerta, objeto transportado y tiempo restante. El agente usa una representación reducida de cinco componentes.</p>
+<div class="formula">s = (fase, fila, x, y, d)</div>
+<table><thead><tr><th>Componente</th><th>Significado</th></tr></thead><tbody>
+<tr><td>fase ∈ {0, 1, 2}</td><td>Buscar llave, abrir puerta o llegar a la meta.</td></tr>
+<tr><td>fila ∈ {1, 2, 3}</td><td>Fila de la llave en fase 0. Fila de la puerta en fases 1 y 2.</td></tr>
+<tr><td>x, y, d</td><td>Coordenadas interiores y orientación (este, sur, oeste, norte).</td></tr>
+</tbody></table>
+<p>Esta abstracción permite reutilizar experiencias entre salas. Omite el tiempo y, durante la búsqueda de la llave, la posición de la puerta. Por tanto, distintos estados completos pueden compartir una fila Q. Se trata de una aproximación tabular con información interna del simulador, accesible mediante <code>env.unwrapped</code>.</p>
+<h3>Acciones y transiciones</h3>
+<p>El agente puede girar a izquierda (0) o derecha (1), avanzar (2), recoger (3) y abrir (5). Todos los métodos reciben la misma máscara de acciones legales. Se permite avanzar si la casilla siguiente admite el paso, recoger si hay llave delante y abrir si hay una puerta cerrada delante y se transporta la llave. Siempre se permiten ambos giros. Se excluyen soltar y finalizar manualmente.</p>
+<h3>Recompensa y finalización</h3>
+<div class="formula">r = 1 − 0,9 · t/80 al alcanzar la meta; r = 0 en otro caso.</div>
+<p>El entorno premia únicamente alcanzar la meta y favorece los trayectos rápidos. El episodio termina al llegar a ella o agotar el horizonte. En ambos casos se usa objetivo terminal sin valor futuro. No se añaden recompensas por recoger la llave o abrir la puerta.</p>
+<footer><span>Escape Room · Entorno</span><span>2 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">03 · Métodos</div>
+<h2>Dos algoritmos tabulares</h2>
+<h3>Q-learning [2]</h3>
+<p>Se inicializa una tabla de valores a cero. Q(s,a) estima el retorno descontado de escoger una acción a en un estado s y continuar con la política greedy estimada. Tras observar una transición (s,a,r,s′), se calcula el objetivo y se actualiza una entrada.</p>
+<div class="formula">Q(s,a) ← Q(s,a) + α [r + γ max<sub>a′ ∈ A(s′)</sub> Q(s′,a′) − Q(s,a)]</div>
+<p>α controla el peso de la experiencia nueva. γ determina cuánto influyen recompensas futuras. Si termina el episodio, el objetivo se reduce a r.</p>
+<h3>Double Q-learning [3]</h3>
+<p>Se mantienen dos tablas, Q<sub>A</sub> y Q<sub>B</sub>. En cada transición se sortea cuál actualizar con probabilidad 1/2. Si se actualiza Q<sub>A</sub>, se selecciona la acción mediante Q<sub>A</sub> y se evalúa mediante Q<sub>B</sub>. Si se actualiza Q<sub>B</sub>, se intercambian los papeles.</p>
+<div class="formula">a* = argmax<sub>a′ ∈ A(s′)</sub> Q<sub>A</sub>(s′,a′)<br>Q<sub>A</sub>(s,a) ← Q<sub>A</sub>(s,a) + α [r + γ Q<sub>B</sub>(s′,a*) − Q<sub>A</sub>(s,a)]</div>
+<p>La separación reduce el posible sesgo de sobreestimación producido por maximizar estimaciones ruidosas. La política greedy usa la suma de las dos tablas. Las actualizaciones de ambos métodos están implementadas en <code>agente.py</code>, sin librerías de algoritmos de RL.</p>
+<h3>Exploración y referencias</h3>
+<p>Durante el entrenamiento se usa ε-greedy. Con probabilidad ε se elige uniformemente entre las acciones legales. En otro caso se toma la de mayor valor (primer índice legal en caso de empate). En la evaluación de los agentes aprendidos se fija ε = 0 y se dejan congeladas las tablas.</p>
+<table><thead><tr><th>Referencia</th><th>Regla</th></tr></thead><tbody><tr><td>Azar</td><td>Elige uniformemente una acción legal.</td></tr><tr><td>Frente</td><td>Avanza, recoge o abre si la acción es posible. Si solo puede girar, elige un giro al azar.</td></tr></tbody></table>
+<p class="note">Comprobación de la actualización. Con α = 0,05, γ = 0,95, valor inicial cero y una transición terminal de recompensa 0,85375, el valor nuevo de la entrada actualizada es 0,0426875. Se incluyen pruebas automáticas de actualización y repetición de evaluaciones.</p>
+<footer><span>Escape Room · Métodos</span><span>3 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">04 · Protocolo experimental</div>
+<h2>Entrenamiento, validación y prueba</h2>
+<p>Se enumeran las 48 configuraciones distintas de esta versión del entorno (seis combinaciones de filas de llave y puerta, dos posiciones iniciales y cuatro orientaciones por combinación). Se conserva la primera semilla encontrada de cada configuración en <code>datos/mapas.csv</code>, a partir de 1000.</p>
+<table><thead><tr><th>Conjunto</th><th>Configuraciones</th><th>Uso</th></tr></thead><tbody>
+<tr><td>Entrenamiento</td><td>4 combinaciones × 8 inicios</td><td>32 escenarios muestreados con reemplazo.</td></tr>
+<tr><td>Validación</td><td>Llave fila 1, puerta fila 2</td><td>8 inicios disjuntos, selección de hiperparámetros.</td></tr>
+<tr><td>Prueba</td><td>Llave fila 3, puerta fila 1</td><td>8 inicios disjuntos, evaluación final.</td></tr></tbody></table>
+<p>Para cada ejecución se fijan 600 episodios y 80 pasos por episodio. ε decrece linealmente de 0,95 a 0,05 durante los primeros 480 episodios y permanece en 0,05 hasta el final. El presupuesto se mantiene independientemente de los resultados.</p>
+<h3>Barrido de hiperparámetros</h3>
+<p>Se analiza un parámetro cada vez, manteniendo el otro fijo. α ∈ {0,05; 0,15; 0,30; 0,50; 0,75} con γ = 0,95, y γ ∈ {0,70; 0,80; 0,90; 0,95; 0,99} con α = 0,30. Son nueve pares diferentes. Cada par y método se entrena con semillas 11, 22 y 33. Se maximiza el retorno medio de validación al episodio 600, seleccionando el primer par del barrido en caso de empate.</p>
+<figure><img src="figuras/barrido.png" alt="Barrido de alfa y gamma"><figcaption>Figura 1. Retorno medio de validación (24 partidas por punto). La línea discontinua muestra el diagnóstico adicional al episodio 90.</figcaption></figure>
+<p>Ambos métodos seleccionan α = 0,05 y γ = 0,95, con retorno de validación 0,904375. Se reentrenan desde cero con semillas 41, 52, 63, 74 y 85. Cada referencia se ejecuta con las mismas cinco semillas. Se realizan 54 entrenamientos de validación y 20 ejecuciones finales. El conjunto de prueba se reserva para la evaluación final.</p>
+<footer><span>Escape Room · Diseño experimental</span><span>4 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">05 · Resultados cuantitativos</div>
+<h2>Evolución y rendimiento final</h2>
+<figure><img src="figuras/curvas.png" alt="Curvas de entrenamiento de los cuatro métodos"><figcaption>Figura 2. Media del retorno por bloques consecutivos de 30 episodios, con bandas de ± una desviación típica entre cinco semillas. Las curvas de ambos agentes se solapan parcialmente.</figcaption></figure>
+<p>La fase exploratoria produce muchos fracasos. Cuando disminuye ε y se propagan los valores desde la meta hasta las decisiones iniciales, aumenta el retorno. Los dos métodos superan por primera vez el umbral 0,65 de retorno medio por bloque en una mediana de 210 episodios.</p>
+<table class="tight"><thead><tr><th>Métrica</th><th>Q-learning</th><th>Double Q</th><th>Azar</th><th>Frente</th></tr></thead><tbody>
+<tr><td>Retorno prueba (media ± DE)</td><td>0,8594 ± 0,0099</td><td>0,8594 ± 0,0099</td><td>0,0572 ± 0,1424</td><td>0,6105 ± 0,2123</td></tr>
+<tr><td>Éxito (%)</td><td>100</td><td>100</td><td>17,5</td><td>97,5</td></tr>
+<tr><td>Llave (%)</td><td>100</td><td>100</td><td>97,5</td><td>100</td></tr>
+<tr><td>Puerta (%)</td><td>100</td><td>100</td><td>77,5</td><td>100</td></tr>
+<tr><td>Pasos medios</td><td>12,50</td><td>12,50</td><td>76,48</td><td>34,40</td></tr>
+<tr><td>Tiempo entren. (s)</td><td>1,64</td><td>1,68</td><td>0</td><td>0</td></tr>
+<tr><td>Umbral (semillas)</td><td>5/5</td><td>5/5</td><td>—</td><td>—</td></tr>
+<tr><td>Episodios al umbral (mediana)</td><td>210</td><td>210</td><td>—</td><td>—</td></tr>
+<tr><td>Retorno bloque 1 / 20</td><td>0,063 / 0,886</td><td>0,065 / 0,886</td><td>0,059 / 0,072</td><td>0,291 / 0,366</td></tr>
+</tbody></table>
+<p class="note">Tabla de resultados. Estadísticas descriptivas de 40 partidas finales por método (8 inicios × 5 semillas). DE muestral de retornos individuales; se incluyen los fracasos en el promedio de pasos. Los mismos inicios se repiten con distintas semillas, por lo que las partidas comparten escenarios. El umbral se define sobre entrenamiento. Las referencias no entrenan (tiempo de actualización cero).</p>
+<p>Los 40/40 éxitos de cada algoritmo se acompañan de recorridos más cortos que la regla Frente (39/40 éxitos). El tiempo medio transcurrido de entrenamiento, medido con <code>perf_counter</code> en CPU AMD EPYC 9V74, excluye la evaluación y guardado final. Se ejecutan hasta cinco trabajos concurrentes. El coste depende de la máquina y de la carga.</p>
+<footer><span>Escape Room · Resultados</span><span>5 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">06 · Interpretación del aprendizaje</div>
+<h2>Por qué el robot elige cada acción</h2>
+<p>Las tablas Q permiten interpretar las decisiones antes y después de abrir la puerta. Se visualizan los valores de la semilla 41 para la combinación de prueba, distinguiendo las tres fases del objetivo.</p>
+<figure class="large"><img src="figuras/valores.png" alt="Mapas de valor de las tres fases de ambos algoritmos"><figcaption>Figura 3. Valores almacenados máximos por casilla al maximizar sobre acciones y orientaciones, para Q y para (Q<sub>A</sub> + Q<sub>B</sub>)/2. Las etiquetas representan los objetos de prueba. En gris se muestran casillas sin valor registrado o elementos de la sala.</figcaption></figure>
+<p>Una vez abierta la puerta, las casillas próximas a la meta presentan valores altos. El descuento y la recompensa terminal explican la propagación hacia estados anteriores. Los valores durante la búsqueda de la llave suelen ser menores porque la recompensa se encuentra a más acciones de distancia.</p>
+<p>Los mapas muestran estimaciones aprendidas y agregan orientaciones. Un mismo color puede corresponder a decisiones diferentes según dónde mire el robot. Tampoco representan una solución exacta del problema completo, ya que el estado es reducido y se ha utilizado un número finito de episodios. El valor cero puede reflejar estados visitados sin retorno o acciones sin actualizar.</p>
+<h3>¿Qué aporta Double Q?</h3>
+<p>El diagnóstico adicional al episodio 90 muestra una diferencia en velocidad inicial para los hiperparámetros elegidos. Q-learning obtiene 0,904375 en validación y Double Q obtiene 0. Al acabar los 600 episodios ambos igualan el retorno de validación. Cada tabla de Double Q recibe aproximadamente la mitad de las actualizaciones, lo que puede ralentizar su aprendizaje inicial.</p>
+<p>Para γ = 0,99 y α = 0,30, Q-learning obtiene 0,6001 en validación final, frente a 0,904375 de Double Q. El barrido muestra sensibilidad a la configuración. Dadas las tres semillas de validación y la simplicidad del entorno, estas diferencias son descriptivas y no prueban una superioridad general.</p>
+<footer><span>Escape Room · Interpretación</span><span>6 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">07 · Conclusiones</div>
+<h2>Resultados, límites y mejoras</h2>
+<p class="lead">El proyecto demuestra que el aprendizaje tabular puede resolver de manera eficiente una tarea que requiere una secuencia de decisiones dependientes entre sí.</p>
+<p>Q-learning y Double Q-learning alcanzan la meta en todas las partidas de prueba, con 12,5 pasos de media y un retorno medio de 0,8594. Frente también funciona con frecuencia gracias a la máscara de acciones, pero necesita 34,4 pasos y su retorno es menor. La referencia aleatoria falla en la mayoría de los episodios.</p>
+<p>Ambos algoritmos aprendidos tienen el mismo rendimiento final en estas condiciones. En este experimento, Q-learning es suficiente y utiliza una sola tabla. Double Q permite estudiar el papel de la separación entre selección y evaluación de acciones.</p>
+<h3>Limitaciones</h3>
+<ul>
+<li>El entorno es pequeño, determinista y tiene una geometría fija. La prueba cubre una combinación reservada de llave y puerta, pero no otras dimensiones ni topologías.</li>
+<li>Se dispone de información interna del simulador y de una máscara de acciones legales. Esto simplifica la exploración respecto a un robot que percibe imágenes y debe reconocer los objetos.</li>
+<li>La representación omite información y no garantiza la propiedad de Markov. El presupuesto fijo y ε decreciente tampoco garantizan convergencia teórica.</li>
+<li>La muestra de configuraciones y semillas es limitada. La diferencia temporal entre algoritmos es pequeña y no se interpreta como una ventaja significativa.</li>
+</ul>
+<h3>Posibles extensiones</h3>
+<p>Aumentar la sala a 6×6 u 8×8, reservar varias geometrías para la prueba, introducir observación parcial y comparar el estado reducido con el estado completo. Se podría medir también la longitud óptima por escenario con una búsqueda de referencia y evaluar métodos profundos cuando sea necesario ampliar el espacio de estados.</p>
+<div class="panel"><strong>Reproducibilidad y uso de IA generativa.</strong> Se utilizó ChatGPT como apoyo para estructurar el proyecto, programar los algoritmos y el visor, procesar los experimentos y redactar esta memoria. Los resultados proceden de ejecuciones del simulador y se verificaron mediante pruebas automatizadas y una repetición independiente del experimento. <br><br><strong>Revisión personal del autor:</strong> Pendiente de revisión personal y de registrar qué ha comprobado el autor.</div>
+<footer><span>Escape Room · Conclusiones</span><span>7 / 7</span></footer>
+</section>
+<section>
+<div class="eyebrow">Referencias</div><h2>Fuentes</h2>
+<p class="ref"><strong>[1] Farama Foundation.</strong> MiniGrid, documentación de DoorKey. Descripción del entorno, objetivo, acciones y recompensa. <a href="https://minigrid.farama.org/environments/minigrid/DoorKeyEnv/">https://minigrid.farama.org/environments/minigrid/DoorKeyEnv/</a>.</p>
+<p class="ref"><strong>[2] Watkins, C. J. C. H., &amp; Dayan, P. (1992).</strong> Q-learning. <em>Machine Learning, 8</em>, 279–292. <a href="https://doi.org/10.1007/BF00992698">https://doi.org/10.1007/BF00992698</a>.</p>
+<p class="ref"><strong>[3] van Hasselt, H. (2010).</strong> Double Q-learning. <em>Advances in Neural Information Processing Systems, 23.</em> <a href="https://papers.nips.cc/paper_files/paper/2010/file/091d584fced301b442654dd8c23b3fc9-Paper.pdf">https://papers.nips.cc/paper_files/paper/2010/file/091d584fced301b442654dd8c23b3fc9-Paper.pdf</a>.</p>
+<h3>Datos y figuras propias</h3>
+<p>Las figuras 1–3, las métricas y los archivos CSV/NPZ provienen de los experimentos incluidos en el repositorio. La imagen de portada corresponde al visor del proyecto.</p>
+<footer><span>Escape Room · Referencias</span><span>Referencias</span></footer>
+</section>
+<section>
+<div class="eyebrow">Anexo · Reproducción</div><h2>Ejecutar el proyecto</h2>
+<p>Se recomienda Python 3.12. La primera instalación de las dependencias requiere conexión a internet. El visor se sirve localmente en el navegador; el cálculo se realiza con el mismo agente Python que se utiliza en los experimentos.</p>
+<pre>python -m pip install -r requirements.txt
+python proyecto.py</pre>
+<p>En Windows se puede realizar la instalación y apertura mediante <code>Iniciar_Windows.bat</code>. En el visor se selecciona Q-learning o Double Q-learning, se ajusta la velocidad, se pausa o se avanza un paso. Después de entrenar se puede observar una política guardada en ocho inicios de prueba y repetir la salida.</p>
+<h3>Reproducir métricas y figuras</h3>
+<pre>python proyecto.py --comprobar
+python proyecto.py --experimentos</pre>
+<p>La primera orden comprueba la integridad de los datos, las actualizaciones y la reproducibilidad de 1.024 partidas de evaluación, y vuelve a generar las figuras y las tablas agregadas. La segunda vuelve a entrenar todos los modelos y sustituye los resultados. Para conservar las mediciones originales, ejecutarla en una copia.</p>
+<table><thead><tr><th>Archivo / carpeta</th><th>Contenido</th></tr></thead><tbody>
+<tr><td><code>agente.py</code></td><td>Estado, acciones, algoritmos y episodios.</td></tr>
+<tr><td><code>experimentos.py</code>, <code>config.yaml</code></td><td>Escenarios, semillas, hiperparámetros y ejecución del protocolo.</td></tr>
+<tr><td><code>analizar.py</code></td><td>Verificaciones, métricas y figuras.</td></tr>
+<tr><td><code>proyecto.py</code>, <code>visor.html</code></td><td>Visualización y entrenamiento interactivo.</td></tr>
+<tr><td><code>datos/</code>, <code>modelos/</code>, <code>figuras/</code></td><td>Resultados originales, tablas Q y gráficos.</td></tr>
+<tr><td><code>sesiones/</code> (al entrenar)</td><td>Resultados nuevos del visor, separados de los originales.</td></tr>
+</tbody></table>
+<p class="note">Entorno probado con Python 3.12, dependencias fijadas y Chromium en Linux. Los tiempos pueden cambiar con el equipo y las versiones de las dependencias se especifican en requirements.txt.</p>
+<footer><span>Escape Room · Anexo</span><span>Anexo A</span></footer>
+</section>
+</body></html>
