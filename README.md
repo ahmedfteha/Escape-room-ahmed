@@ -67,8 +67,4 @@ Cada método se evalúa en 8 inicios de prueba con 5 semillas. La desviación es
 | Memoria.pdf | Memoria técnica |
 | Memoria.html | Fuente editable de la memoria |
 
-## Antes de entregar
 
-La memoria de siete páginas de contenido, más portada, referencias y anexo, contiene dos campos pendientes de completar personalmente: URL del repositorio GitHub y declaración de la revisión realizada por el autor. Revisa y adapta la explicación después de ejecutar el proyecto y comprender sus decisiones. El informe indica el apoyo de IA y las comprobaciones automatizadas ya realizadas. Actualiza los campos de Memoria.html, ábrelo en el navegador e imprime con destino Guardar como PDF, tamaño A4, sin márgenes ni encabezados, con gráficos de fondo. Verifica el PDF antes de entregar.
-
-El proyecto está comprobado en Linux con Python 3.12 y Chromium. El lanzador .bat está preparado para Windows, pero aún no se ha ejecutado en ese sistema.
